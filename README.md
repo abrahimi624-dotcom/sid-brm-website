@@ -7,11 +7,14 @@ Plain HTML, CSS and JavaScript with no build step, framework or backend. Open `i
 ## Sections
 Hero · Work gallery (filters + lightbox) · Services · How it works · About · Book a shoot · FAQ · Links · Footer
 
+## Pages (tab mode)
+The site is one file, but each part shows as its own page: Home, Work, Services (with How it works), About, Book, FAQ and Links. Every `#link` jumps straight to its page; the Back button works, and a shared link such as `.../#links` opens on that page. On phones a tab bar at the bottom (Home, Work, Book, About, Links) jumps between pages with one tap; Services and FAQ are in the ☰ menu. Add `?shot` to the address to see the old long single page (used for full-page screenshots).
+
 ## Features
 - **Gallery:** filter by Portraits / Graduation / Outdoor, with a full-screen viewer (keyboard arrows, swipe, Esc).
 - **Booking:** the form writes a ready-to-send message. A thank-you animation follows (colour wipe, logo pop, confetti), then a button opens Instagram DMs. Nothing is sent to a server.
 - **Background music:** an original calm loop (`assets/audio/sidbrm-ambient.mp3`). It never autoplays. A single round icon in the bottom-left corner turns it on and off, and the M key toggles it. It fades in and out, pauses when the tab is hidden, and remembers the visitor's choice.
-- **Links:** gallery, Instagram, WhatsApp, Telegram and email (the same links as sidahmedbrm.site/linktree).
+- **Links:** the on-site link tree. Full gallery opens the Work page here; plus Instagram, WhatsApp, Telegram and email.
 - **Photography props:** 3D camera, lens, film reel, clapperboard and cinema camera in the brand colours (`assets/props/`). They float around the hero, the gallery, the steps, About and booking. The ticker is styled as a film strip, and gallery photos show viewfinder focus brackets and a REC dot on hover.
 - **Layout:** phone-first and accessible (keyboard focus, alt text, reduced-motion support).
 

@@ -65,26 +65,57 @@
   });
   $$('a', menu).forEach(a => a.addEventListener('click', () => { menu.classList.remove('is-open'); burger.setAttribute('aria-expanded', 'false'); }));
 
-  /* ---- in-page links (#links, #book...): land exactly on the section even if photos
-     load and push the page around during the smooth scroll ---- */
-  $$('a[href^="#"]').forEach(a => a.addEventListener('click', e => {
-    const id = a.getAttribute('href').slice(1), target = id && document.getElementById(id);
-    if (!target) return;
-    e.preventDefault();
-    history.pushState(null, '', '#' + id);
-    target.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    let tries = 0;
-    const stop = () => { tries = 99; };   // visitor scrolls by hand: stop correcting
-    ['wheel', 'touchstart', 'keydown'].forEach(t => addEventListener(t, stop, { once: true, passive: true }));
-    const settle = () => {
-      const off = target.getBoundingClientRect().top - (parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0);
-      if (Math.abs(off) > 12 && tries++ < 4) { target.scrollIntoView({ behavior: 'smooth', block: 'start' }); setTimeout(settle, 700); }
-    };
-    setTimeout(settle, 900);
-  }));
+  /* ---- pages: each part of the site is its own page. Every #link teleports to its page
+     (Home, Work, Services, About, Book, FAQ, Links). The back button works, and a shared
+     link like .../#links opens straight on that page. ---- */
+  const SHOT = location.search.includes('shot');          // screenshot mode keeps the long page
+  const main = $('main'), pageParts = $$('[data-page]');
+  const NAMES = { work: 'Work', services: 'Services', about: 'About', book: 'Book a shoot', faq: 'FAQ', links: 'Links' };
+  const baseTitle = document.title;
+  const pageOf = id => {
+    if (!id || id === 'top' || id === 'home') return 'home';
+    const el = document.getElementById(id), p = el && el.closest('[data-page]');
+    return p ? p.dataset.page : null;
+  };
+  let page = null;
+  function go(id) {
+    const next = pageOf(id) || 'home';
+    if (next !== page) {
+      page = next;
+      pageParts.forEach(el => { el.hidden = el.dataset.page !== page; });
+      document.body.dataset.page = page;
+      document.title = NAMES[page] ? `${NAMES[page]} · sid.brm` : baseTitle;
+      $$('.nav__links a, .tabbar a').forEach(a => {
+        if (pageOf(a.getAttribute('href').slice(1)) === page) a.setAttribute('aria-current', 'page');
+        else a.removeAttribute('aria-current');
+      });
+      main.classList.remove('is-entering'); void main.offsetWidth; main.classList.add('is-entering');
+    }
+    const el = id && document.getElementById(id);
+    // first section of a page -> top of the page; a section further down (e.g. #process) -> that section
+    if (el && el.closest('[data-page]') && el !== $(`[data-page="${page}"]`)) el.scrollIntoView({ behavior: 'instant', block: 'start' });
+    else scrollTo({ top: 0, behavior: 'instant' });
+    // whatever is on screen after the jump shows at once (the page itself slides in);
+    // things further down still fade in as you scroll
+    $$(`[data-page="${page}"] .reveal:not(.is-in)`).forEach(r => {
+      if (r.getBoundingClientRect().top < innerHeight) {
+        r.style.transition = 'none'; r.classList.add('is-in'); void r.offsetWidth; r.style.transition = '';
+      }
+    });
+  }
+  if (!SHOT) {
+    document.documentElement.classList.add('is-paged');
+    addEventListener('hashchange', () => go(location.hash.slice(1)));
+    // tapping the tab you're already on brings you back to its top
+    document.addEventListener('click', e => {
+      const a = e.target.closest('a[href^="#"]');
+      if (a && a.getAttribute('href') === location.hash) { e.preventDefault(); go(location.hash.slice(1)); }
+    });
+    go(location.hash.slice(1));
+  }
 
   /* ---- ?shot = full-page screenshot mode: show everything, load every image ---- */
-  if (location.search.includes('shot')) {
+  if (SHOT) {
     $$('img[loading="lazy"]').forEach(i => i.loading = 'eager');
     $$('.reveal').forEach(el => el.classList.add('is-in'));
     window.ready = Promise.all($$('img').map(i => i.complete ? 1 : new Promise(r => { i.onload = i.onerror = r; })));
