@@ -8,7 +8,7 @@ Plain HTML, CSS and JavaScript with no build step, framework or backend. Open `i
 Hero · Work gallery (filters + lightbox) · Services · How it works · About · Book a shoot · FAQ · Links · Footer
 
 ## Pages (tab mode)
-The site is one file, but each part shows as its own page: Home, Work, Services (with How it works), About, Book, FAQ and Links. Every `#link` jumps straight to its page; the Back button works, and a shared link such as `.../#links` opens on that page. On phones a tab bar at the bottom (Home, Work, Book, About, Links) jumps between pages with one tap; Services and FAQ are in the ☰ menu. Add `?shot` to the address to see the old long single page (used for full-page screenshots).
+The site is one file, but each part shows as its own page: Home, Work, Services (with How it works), About, Book, FAQ and Links. Every `#link` jumps straight to its page; the Back button works, and a shared link such as `.../#links` opens on that page. On phones a tab bar at the bottom (Home, Work, Services, Book, About, Links) jumps between pages with one tap, and there is no ☰ menu. FAQ sits on the Book page, under the form. Add `?shot` to the address to see the old long single page (used for full-page screenshots).
 
 ## Features
 - **Gallery:** filter by Portraits / Graduation / Outdoor, with a full-screen viewer (keyboard arrows, swipe, Esc).
