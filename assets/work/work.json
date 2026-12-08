@@ -1,0 +1,86 @@
+[
+ {
+  "file": "assets/work/04-flashlight.jpg",
+  "title": "Flashlight",
+  "cat": "portraits",
+  "w": 426,
+  "h": 482
+ },
+ {
+  "file": "assets/work/05-sunset.jpg",
+  "title": "Sunset",
+  "cat": "portraits",
+  "w": 429,
+  "h": 482
+ },
+ {
+  "file": "assets/work/06-in-the-field.jpg",
+  "title": "In the Field",
+  "cat": "outdoor",
+  "w": 426,
+  "h": 482
+ },
+ {
+  "file": "assets/work/07-me.jpg",
+  "title": "Me",
+  "cat": "portraits",
+  "w": 426,
+  "h": 482
+ },
+ {
+  "file": "assets/work/08-celebration.jpg",
+  "title": "Celebration",
+  "cat": "graduation",
+  "w": 429,
+  "h": 482
+ },
+ {
+  "file": "assets/work/09-gang.jpg",
+  "title": "Gang",
+  "cat": "graduation",
+  "w": 426,
+  "h": 482
+ },
+ {
+  "file": "assets/work/10-the-last-dance.jpg",
+  "title": "The Last Dance",
+  "cat": "graduation",
+  "w": 426,
+  "h": 479
+ },
+ {
+  "file": "assets/work/11-the-sea.jpg",
+  "title": "The Sea",
+  "cat": "outdoor",
+  "w": 429,
+  "h": 479
+ },
+ {
+  "file": "assets/work/12-dragon.jpg",
+  "title": "Dragon",
+  "cat": "graduation",
+  "w": 426,
+  "h": 479
+ },
+ {
+  "file": "assets/work/13-graduation.jpg",
+  "title": "Graduation",
+  "cat": "graduation",
+  "w": 426,
+  "h": 482
+ },
+ {
+  "file": "assets/work/14-on-the-edge.jpg",
+  "title": "On the Edge",
+  "cat": "outdoor",
+  "w": 429,
+  "h": 482
+ },
+ {
+  "file": "assets/work/15-big-shoot.jpg",
+  "title": "Big Shoot",
+  "cat": "portraits",
+  "w": 426,
+  "h": 482
+ }
+]

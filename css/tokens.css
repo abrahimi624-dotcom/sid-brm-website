@@ -1,0 +1,31 @@
+/* sid.brm design tokens: import this first */
+@import url("https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&display=swap");
+@font-face { font-family: "Bebas Neue"; src: url("fonts/BebasNeue-Regular.woff2") format("woff2"); font-display: swap; }
+
+:root {
+  /* colour */
+  --sb-jet: #0B0B0C;      /* base background / text */
+  --sb-acid: #D4FF3A;     /* signal: buttons, logo square, highlights */
+  --sb-violet: #8B3DFF;   /* punch: offset blocks, dots, hover, details */
+  --sb-chalk: #F4F4F1;    /* light background / text on dark */
+  --sb-concrete: #9A9A96; /* secondary text, borders */
+
+  /* type */
+  --sb-font-display: "Bebas Neue", Impact, "Arial Narrow", sans-serif;
+  --sb-font-mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+  --sb-skew: -9deg;          /* headline slant used in the wordmark */
+  --sb-tracking-mono: 0.22em;
+
+  /* shape */
+  --sb-radius: 22px;          /* rounded-square radius (logo square = 30% of its half-size) */
+  --sb-radius-pill: 999px;
+  --sb-offset: 10px;          /* the violet 'stacked sticker' offset behind lime blocks */
+  --sb-tilt: -6deg;           /* logo square tilt */
+}
+
+/* signature pattern: lime block with a violet block behind it */
+.sb-stack { position: relative; background: var(--sb-acid); color: var(--sb-jet); border-radius: var(--sb-radius); }
+.sb-stack::before { content: ""; position: absolute; inset: 0; transform: translate(var(--sb-offset), var(--sb-offset));
+  background: var(--sb-violet); border-radius: inherit; z-index: -1; }
+.sb-headline { font-family: var(--sb-font-display); text-transform: uppercase; transform: skewX(var(--sb-skew)); letter-spacing: .01em; line-height: .9; }
+.sb-label { font-family: var(--sb-font-mono); font-weight: 600; text-transform: uppercase; letter-spacing: var(--sb-tracking-mono); font-size: 13px; }
