@@ -65,6 +65,24 @@
   });
   $$('a', menu).forEach(a => a.addEventListener('click', () => { menu.classList.remove('is-open'); burger.setAttribute('aria-expanded', 'false'); }));
 
+  /* ---- in-page links (#links, #book...): land exactly on the section even if photos
+     load and push the page around during the smooth scroll ---- */
+  $$('a[href^="#"]').forEach(a => a.addEventListener('click', e => {
+    const id = a.getAttribute('href').slice(1), target = id && document.getElementById(id);
+    if (!target) return;
+    e.preventDefault();
+    history.pushState(null, '', '#' + id);
+    target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    let tries = 0;
+    const stop = () => { tries = 99; };   // visitor scrolls by hand: stop correcting
+    ['wheel', 'touchstart', 'keydown'].forEach(t => addEventListener(t, stop, { once: true, passive: true }));
+    const settle = () => {
+      const off = target.getBoundingClientRect().top - (parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0);
+      if (Math.abs(off) > 12 && tries++ < 4) { target.scrollIntoView({ behavior: 'smooth', block: 'start' }); setTimeout(settle, 700); }
+    };
+    setTimeout(settle, 900);
+  }));
+
   /* ---- ?shot = full-page screenshot mode: show everything, load every image ---- */
   if (location.search.includes('shot')) {
     $$('img[loading="lazy"]').forEach(i => i.loading = 'eager');
