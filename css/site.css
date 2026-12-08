@@ -378,6 +378,57 @@ main.is-entering { animation: pageIn .32s cubic-bezier(.2,.8,.3,1); }
 html.is-paged body:not([data-page="home"]) main { min-height: calc(100svh - 120px); }
 html.is-paged main > [data-page][hidden] + [data-page]:not([hidden]) { padding-top: calc(clamp(72px, 10vw, 130px) + 40px); }
 .tabbar { display: none; }
+
+/* ---------- little header camera (phones) ---------- */
+.snapcam { display: none; position: relative; width: 62px; height: 48px; padding: 0; border: 0; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.snapcam svg { width: 100%; height: 100%; overflow: visible; display: block; }
+.snapcam svg * { transform-box: fill-box; transform-origin: center; }
+.snapcam .snapcam__body { transform-origin: 50% 100%; animation: camLook 7s ease-in-out infinite; }
+.snapcam__shadow { fill: var(--sb-violet); }
+.snapcam__case, .snapcam__hump { fill: var(--sb-acid); }
+.snapcam__btn { fill: var(--sb-violet); transition: transform .12s ease; }
+.snapcam__flash { fill: var(--sb-chalk); opacity: .9; }
+.snapcam__burst { fill: var(--sb-chalk); opacity: 0; }
+.snapcam__ring { fill: var(--sb-jet); }
+.snapcam__lens { fill: #17171a; stroke: rgba(244,244,241,.35); stroke-width: 1.2; }
+.snapcam__pupil { fill: var(--sb-violet); }
+.snapcam__glint { fill: var(--sb-chalk); }
+.snapcam__eye { transition: transform .35s cubic-bezier(.2,.8,.3,1); }
+.snapcam__shutter { fill: var(--sb-jet); transform: scale(0); }
+.snapcam__rec { fill: var(--sb-jet); animation: camRec 1.6s steps(1) infinite; }
+.snapcam__photo {
+  position: absolute; left: 18px; top: 22px; width: 22px; height: 26px; border-radius: 3px; pointer-events: none; opacity: 0;
+  background: linear-gradient(var(--sb-violet), var(--sb-violet)) 3px 3px / 16px 14px no-repeat, var(--sb-chalk);
+  box-shadow: 0 6px 14px rgba(0,0,0,.45);
+}
+/* look around: tilt and "turn" (squash sideways), like it's checking the room */
+@keyframes camLook {
+  0%, 100% { transform: rotate(0) scaleX(1); }
+  18% { transform: rotate(-9deg) scaleX(.9); }
+  34% { transform: rotate(-9deg) scaleX(.9); }
+  52% { transform: rotate(7deg) scaleX(.92); }
+  68% { transform: rotate(7deg) scaleX(.92); }
+  84% { transform: rotate(0) scaleX(1); }
+}
+@keyframes camRec { 50% { opacity: .15; } }
+/* the snap: button press, shutter closes and opens, flash bursts, camera kicks, a photo pops out */
+.snapcam.is-snap svg { animation: camKick .45s cubic-bezier(.2,1.5,.4,1); }
+.snapcam.is-snap .snapcam__btn { transform: translateY(2px); }
+.snapcam.is-snap .snapcam__shutter { animation: camShutter .32s ease; }
+.snapcam.is-snap .snapcam__burst { animation: camBurst .5s ease-out; }
+.snapcam.is-snap .snapcam__photo { animation: camPhoto 1.1s cubic-bezier(.2,.8,.3,1); }
+@keyframes camKick { 30% { transform: scale(.9) rotate(-4deg); } }
+@keyframes camShutter { 40%, 55% { transform: scale(1); } }
+@keyframes camBurst { 0% { opacity: 1; transform: scale(.4); } 100% { opacity: 0; transform: scale(3.2); } }
+@keyframes camPhoto {
+  0% { opacity: 0; transform: translateY(0) rotate(0) scale(.6); }
+  20% { opacity: 1; transform: translateY(20px) rotate(-8deg) scale(1); }
+  70% { opacity: 1; transform: translate(-14px, 40px) rotate(-16deg) scale(1); }
+  100% { opacity: 0; transform: translate(-22px, 58px) rotate(-22deg) scale(.9); }
+}
+/* a tap = a real-feeling flash over the whole page (only when the visitor taps, never on its own) */
+.snapflash { position: fixed; inset: 0; z-index: 300; background: var(--sb-chalk); pointer-events: none; animation: snapFlash .38s ease-out forwards; }
+@keyframes snapFlash { 0% { opacity: .55; } 100% { opacity: 0; } }
 @media (max-width: 860px) {
   .tabbar {
     position: fixed; left: 0; right: 0; bottom: 0; z-index: 55; height: 66px;
@@ -415,6 +466,7 @@ html.is-paged main > [data-page][hidden] + [data-page]:not([hidden]) { padding-t
 }
 @media (max-width: 860px) {
   .nav__links { display: none; }   /* phones: the bottom tab bar replaces the top menu */
+  .snapcam { display: block; }
   .hero { grid-template-columns: 1fr; padding-top: 104px; min-height: auto; }
   .hero__stack { max-width: 520px; }
   .about, .book { grid-template-columns: 1fr; }

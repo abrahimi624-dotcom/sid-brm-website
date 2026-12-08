@@ -58,6 +58,38 @@
 
   /* (phones use the bottom tab bar; there is no ☰ menu) */
 
+  /* ---- little header camera: its lens follows you, it snaps now and then, tap = take a picture ---- */
+  const cam = $('#snapcam');
+  if (cam) {
+    const eye = $('.snapcam__eye', cam);
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let lastMove = 0;
+    const lookAt = (x, y) => {
+      const r = cam.getBoundingClientRect(), cx = r.left + r.width * .46, cy = r.top + r.height * .55;
+      const dx = x - cx, dy = y - cy, d = Math.hypot(dx, dy) || 1, m = Math.min(3.6, d / 30);
+      eye.style.transform = `translate(${(dx / d * m).toFixed(2)}px, ${(dy / d * m).toFixed(2)}px)`;
+    };
+    const follow = e => { lastMove = Date.now(); lookAt(e.clientX, e.clientY); };
+    addEventListener('pointermove', follow, { passive: true });
+    addEventListener('pointerdown', follow, { passive: true });
+    const snap = () => { cam.classList.remove('is-snap'); void cam.offsetWidth; cam.classList.add('is-snap'); };
+    cam.addEventListener('animationend', e => { if (e.animationName === 'camPhoto') cam.classList.remove('is-snap'); });
+    cam.addEventListener('click', () => {
+      snap();
+      if (!still) { const f = document.createElement('div'); f.className = 'snapflash'; document.body.append(f); setTimeout(() => f.remove(), 420); }
+    });
+    if (!still) {
+      // nobody moving? the lens wanders around the page on its own
+      setInterval(() => {
+        if (document.hidden || Date.now() - lastMove < 2500) return;
+        lookAt(Math.random() * innerWidth, innerHeight * (.2 + Math.random() * .8));
+      }, 1800);
+      // every few seconds it takes a picture by itself (camera flash only, never the whole page)
+      const auto = () => setTimeout(() => { if (!document.hidden && cam.offsetParent) snap(); auto(); }, 5000 + Math.random() * 4000);
+      auto();
+    }
+  }
+
   /* ---- pages: each part of the site is its own page. Every #link teleports to its page
      (Home, Work, Services, About, Book, FAQ, Links). The back button works, and a shared
      link like .../#links opens straight on that page. ---- */
