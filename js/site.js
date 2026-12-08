@@ -58,35 +58,160 @@
 
   /* (phones use the bottom tab bar; there is no ☰ menu) */
 
-  /* ---- little header camera: its lens follows you, it snaps now and then, tap = take a picture ---- */
+  /* ---- 3D header camera (phones): the same ray-marched camera model as the 3D props, drawn live.
+     It turns to look around, now and then spins all the way round, follows your finger, and snaps
+     with a real flash on its flash window. Tap = take a picture (plus a quick white flash on the page).
+     No WebGL -> the 3D camera picture floats instead. ---- */
   const cam = $('#snapcam');
   if (cam) {
-    const eye = $('.snapcam__eye', cam);
     const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    let lastMove = 0;
-    const lookAt = (x, y) => {
-      const r = cam.getBoundingClientRect(), cx = r.left + r.width * .46, cy = r.top + r.height * .55;
-      const dx = x - cx, dy = y - cy, d = Math.hypot(dx, dy) || 1, m = Math.min(3.6, d / 30);
-      eye.style.transform = `translate(${(dx / d * m).toFixed(2)}px, ${(dy / d * m).toFixed(2)}px)`;
+    const cv = $('canvas', cam), glow = $('.snapcam__glow', cam);
+    const gl = cv.getContext('webgl2', { premultipliedAlpha: false, alpha: true, antialias: false });
+    let snapAt = -1e9, kick = 0;
+    const pageFlash = () => { if (still) return; const f = document.createElement('div'); f.className = 'snapflash'; document.body.append(f); setTimeout(() => f.remove(), 420); };
+    const snap = () => {
+      snapAt = performance.now(); kick = 1;
+      cam.classList.remove('is-snap'); void cam.offsetWidth; cam.classList.add('is-snap');
+      setTimeout(() => cam.classList.remove('is-snap'), 450);
     };
-    const follow = e => { lastMove = Date.now(); lookAt(e.clientX, e.clientY); };
-    addEventListener('pointermove', follow, { passive: true });
-    addEventListener('pointerdown', follow, { passive: true });
-    const snap = () => { cam.classList.remove('is-snap'); void cam.offsetWidth; cam.classList.add('is-snap'); };
-    cam.addEventListener('animationend', e => { if (e.animationName === 'camPhoto') cam.classList.remove('is-snap'); });
-    cam.addEventListener('click', () => {
-      snap();
-      if (!still) { const f = document.createElement('div'); f.className = 'snapflash'; document.body.append(f); setTimeout(() => f.remove(), 420); }
-    });
-    if (!still) {
-      // nobody moving? the lens wanders around the page on its own
-      setInterval(() => {
-        if (document.hidden || Date.now() - lastMove < 2500) return;
-        lookAt(Math.random() * innerWidth, innerHeight * (.2 + Math.random() * .8));
-      }, 1800);
-      // every few seconds it takes a picture by itself (camera flash only, never the whole page)
-      const auto = () => setTimeout(() => { if (!document.hidden && cam.offsetParent) snap(); auto(); }, 5000 + Math.random() * 4000);
-      auto();
+    cam.addEventListener('click', () => { snap(); pageFlash(); });
+
+    if (!gl) { cam.classList.add('no-gl'); }
+    else {
+      const FS = `#version 300 es
+precision highp float;
+uniform mat3 uInv; uniform float uRes, uFlash, uShut;
+out vec4 o;
+const vec3 cBody=vec3(.102,.102,.118), cDark=vec3(.043,.043,.047), cGlass=vec3(.165,.078,.376),
+           cAccent=vec3(.831,1.,.227), cMetal=vec3(.788,.8,.824), cRec=vec3(.545,.239,1.);
+float sdRB(vec3 p, vec3 b, float r){ vec3 q=abs(p)-b+r; return length(max(q,0.))+min(max(q.x,max(q.y,q.z)),0.)-r; }
+float sdCyl(vec3 p, float r, float h){ vec2 d=abs(vec2(length(p.xy),p.z))-vec2(r,h); return min(max(d.x,d.y),0.)+length(max(d,0.)); }
+float rCyl(vec3 p, float r, float h, float e){ return sdCyl(p, r-e, h-e)-e; }
+vec2 U(vec2 a, vec2 b){ return a.x<b.x?a:b; }
+vec2 map(vec3 p){
+  vec2 d=vec2(sdRB(p, vec3(.92,.56,.34), .16), 1.);
+  d=U(d, vec2(sdRB(p-vec3(-.05,.6,0.), vec3(.34,.17,.27), .09), 1.));
+  d=U(d, vec2(sdRB(p-vec3(.68,-.02,.1), vec3(.23,.52,.3), .15), 2.));
+  vec3 q=p-vec3(-.08,-.05,.36);
+  d=U(d, vec2(rCyl(q-vec3(0,0,.2), .46,.22,.05), 2.));
+  d=U(d, vec2(rCyl(q-vec3(0,0,.34), .49,.04,.02), 4.));
+  d=U(d, vec2(rCyl(q-vec3(0,0,.44), .36,.04,.03), 3.));
+  d=U(d, vec2(rCyl((p-vec3(.58,.62,.08)).xzy, .11,.05,.02), 4.));
+  d=U(d, vec2(sdRB(p-vec3(-.62,.4,.33), vec3(.13,.07,.03), .03), 5.));
+  return d;
+}
+vec3 nrm(vec3 p){ const vec2 k=vec2(1,-1); float e=.002;
+  return normalize(k.xyy*map(p+k.xyy*e).x + k.yyx*map(p+k.yyx*e).x + k.yxy*map(p+k.yxy*e).x + k.xxx*map(p+k.xxx*e).x); }
+vec3 env(vec3 r){ float y=r.y*.5+.5; vec3 c=mix(vec3(.16,.14,.2), vec3(.95), smoothstep(.2,1.,y));
+  return mix(c, cRec, smoothstep(.85,1.,1.-abs(r.x-.3))*.35); }
+void main(){
+  vec2 uv=(gl_FragCoord.xy/uRes)*2.-1.;
+  vec3 ro=uInv*vec3(0.,0.,4.4), rd=uInv*normalize(vec3(uv*.34,-1.));
+  float b=dot(ro,rd), c=dot(ro,ro)-1.45*1.45, h=b*b-c;
+  if(h<0.){ o=vec4(0.); return; }
+  float t=-b-sqrt(h), tEnd=-b+sqrt(h), md=1e9, mt=t; vec2 res=vec2(1e9,0.);
+  for(int i=0;i<90;i++){ vec3 p=ro+rd*t; res=map(p); if(res.x<md){ md=res.x; mt=t; }
+    if(res.x<.0008*t) break; t+=res.x; if(t>tEnd) break; }
+  float pix=2.*.34/uRes*mt; bool hit=res.x<.0008*t;
+  float cov=hit ? 1. : 1.-clamp(md/pix,0.,1.);
+  if(cov<=0.){ o=vec4(0.); return; }
+  if(!hit){ t=mt; res=map(ro+rd*t); }
+  vec3 p=ro+rd*t, n=nrm(p), v=-rd; float id=res.y;
+  vec3 alb; float rough=.5, metal=0.;
+  if(id<1.5){ alb=cBody; rough=.45; } else if(id<2.5){ alb=cDark; rough=.3; }
+  else if(id<3.5){ alb=cGlass*(1.-.85*uShut); rough=.05; } else if(id<4.5){ alb=cAccent; rough=.35; }
+  else { alb=cMetal; rough=.25; metal=1.; }
+  vec3 L1=normalize(uInv*vec3(-.55,.75,.6)), L2=normalize(uInv*vec3(.7,.1,.45)), L3=normalize(uInv*vec3(.1,.6,-.8));
+  float ao=0.; for(int k=1;k<=3;k++){ float hh=.05*float(k); ao+=(hh-map(p+n*hh).x)/hh; } ao=clamp(1.-ao*.25,.35,1.);
+  float d1=max(dot(n,L1),0.), d2=max(dot(n,L2),0.), d3=max(dot(n,L3),0.);
+  float sp=mix(90.,8.,rough), s1=pow(max(dot(n,normalize(L1+v)),0.),sp)*(1.-rough)*1.6;
+  float fr=pow(1.-max(dot(n,v),0.),4.); vec3 refl=env(reflect(-v,n));
+  vec3 col=mix(alb*(.34+.85*d1+.25*d2), alb*refl*1.1+.08, metal)*ao;
+  col+=vec3(1.)*s1 + refl*fr*(.25+.5*(1.-rough)) + cRec*d3*.55*fr;
+  if(id>2.5&&id<3.5) col+=refl*.4*(1.-fr)*cRec*(1.-uShut);
+  if(id>4.5) col+=vec3(1.,1.,.96)*uFlash*3.;                       // the flash window fires
+  col+=vec3(.9,.95,1.)*uFlash*.22*max(dot(n,normalize(uInv*vec3(0,0,1))),0.);   // the burst lights the camera itself
+  col=col/(1.+col*.15);
+  o=vec4(pow(col,vec3(1./1.08)), cov);
+}`;
+      const sh = (type, src) => { const x = gl.createShader(type); gl.shaderSource(x, src); gl.compileShader(x); return x; };
+      const P = gl.createProgram();
+      gl.attachShader(P, sh(gl.VERTEX_SHADER, '#version 300 es\nin vec2 a; void main(){ gl_Position=vec4(a*2.-1.,0.,1.); }'));
+      gl.attachShader(P, sh(gl.FRAGMENT_SHADER, FS));
+      gl.bindAttribLocation(P, 0, 'a'); gl.linkProgram(P);
+      if (!gl.getProgramParameter(P, gl.LINK_STATUS)) { cam.classList.add('no-gl'); }
+      else {
+        gl.useProgram(P);
+        gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0,0, 1,0, 0,1, 1,1]), gl.STATIC_DRAW);
+        gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+        const uInv = gl.getUniformLocation(P, 'uInv'), uRes = gl.getUniformLocation(P, 'uRes'),
+              uFlash = gl.getUniformLocation(P, 'uFlash'), uShut = gl.getUniformLocation(P, 'uShut');
+        const rotM = (yaw, pitch, roll) => {
+          const cy = Math.cos(yaw), sy = Math.sin(yaw), cx = Math.cos(pitch), sx = Math.sin(pitch), cz = Math.cos(roll), sz = Math.sin(roll);
+          const Ry = [[cy,0,sy],[0,1,0],[-sy,0,cy]], Rx = [[1,0,0],[0,cx,-sx],[0,sx,cx]], Rz = [[cz,-sz,0],[sz,cz,0],[0,0,1]];
+          const mm = (A, B) => A.map(r => B[0].map((_, j) => r[0]*B[0][j] + r[1]*B[1][j] + r[2]*B[2][j]));
+          return mm(mm(Ry, Rx), Rz);
+        };
+        // pose: yaw 0 = lens looking straight at you
+        const pose = { yaw: -.55, pitch: .3, roll: .05 }, aim = { yaw: -.55, pitch: .3 };
+        let lastMove = -1e9, nextWander = 0, spinFrom = null, spinT = 0;
+        const follow = e => {
+          lastMove = performance.now();
+          const r = cam.getBoundingClientRect(), dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
+          aim.yaw = Math.max(-1.1, Math.min(1.1, Math.atan2(dx, 260) * 1.1));
+          aim.pitch = Math.max(-.2, Math.min(.75, Math.atan2(dy, 320) * .9));
+        };
+        addEventListener('pointermove', follow, { passive: true });
+        addEventListener('pointerdown', follow, { passive: true });
+
+        const SIZE = () => { const d = Math.min(devicePixelRatio || 1, 2), w = Math.round(cam.clientWidth * d); if (cv.width !== w) { cv.width = cv.height = w; } return w; };
+        const flashPoint = (M, W) => {   // where the flash window is on screen, so the glow sits on it
+          const p = [-.62, .4, .38], v = [0, 1, 2].map(i => M[i][0]*p[0] + M[i][1]*p[1] + M[i][2]*p[2]);
+          const k = 1 / ((4.4 - v[2]) * .34);
+          return { x: (v[0] * k + 1) / 2 * cam.clientWidth, y: (1 - (v[1] * k + 1) / 2) * cam.clientWidth, front: v[2] > -.1 };
+        };
+        let last = performance.now(), nextAuto = last + 2500;
+        const frame = now => {
+          requestAnimationFrame(frame);
+          if (document.hidden || !cam.offsetParent) { last = now; return; }
+          const dt = Math.min(.05, (now - last) / 1000); last = now;
+          if (!still) {
+            // nobody touching? look around the room, and every so often spin all the way round
+            if (now - lastMove > 2500 && now > nextWander) {
+              nextWander = now + 1800 + Math.random() * 2200;
+              if (!spinFrom && Math.random() < .18) { spinFrom = pose.yaw; spinT = 0; }
+              aim.yaw = (Math.random() * 2 - 1) * .95; aim.pitch = -.05 + Math.random() * .55;
+            }
+            if (now > nextAuto) { snap(); nextAuto = now + 5000 + Math.random() * 4000; }
+          }
+          if (spinFrom !== null) {               // a full 360° turn, eased
+            spinT += dt / 1.5; const e = spinT < 1 ? (1 - Math.cos(Math.PI * spinT)) / 2 : 1;
+            pose.yaw = spinFrom + e * Math.PI * 2;
+            if (spinT >= 1) { pose.yaw -= Math.PI * 2; spinFrom = null; }
+          } else {
+            const k = 1 - Math.exp(-dt * (now - lastMove < 2500 ? 7 : 2.6));
+            pose.yaw += (aim.yaw - pose.yaw) * k;
+          }
+          pose.pitch += (aim.pitch - pose.pitch) * (1 - Math.exp(-dt * 4));
+          kick *= Math.exp(-dt * 7);
+          const s = (now - snapAt) / 1000;
+          const flash = s >= .08 && s < .5 ? Math.exp(-(s - .08) * 9) : 0;   // shutter first, then the flash
+          const shut = s >= 0 && s < .22 ? Math.sin(s / .22 * Math.PI) : 0;
+          const bob = still ? 0 : Math.sin(now / 900) * .05;
+          const M = rotM(pose.yaw, pose.pitch + kick * .12, pose.roll + bob - kick * .22);
+          const W = SIZE();
+          gl.viewport(0, 0, W, W); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+          gl.uniformMatrix3fv(uInv, false, new Float32Array(M.flat()));
+          gl.uniform1f(uRes, W); gl.uniform1f(uFlash, flash); gl.uniform1f(uShut, shut);
+          gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+          // glow sprite on the flash window (only when the flash faces us)
+          const fp = flashPoint(M, W);
+          glow.style.opacity = fp.front ? Math.min(1, flash * 1.4).toFixed(3) : 0;
+          glow.style.transform = `translate(${fp.x.toFixed(1)}px, ${fp.y.toFixed(1)}px) scale(${(1 + (1 - flash) * 3.5).toFixed(2)})`;
+        };
+        requestAnimationFrame(frame);
+      }
     }
   }
 

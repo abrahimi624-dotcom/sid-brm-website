@@ -379,54 +379,24 @@ html.is-paged body:not([data-page="home"]) main { min-height: calc(100svh - 120p
 html.is-paged main > [data-page][hidden] + [data-page]:not([hidden]) { padding-top: calc(clamp(72px, 10vw, 130px) + 40px); }
 .tabbar { display: none; }
 
-/* ---------- little header camera (phones) ---------- */
-.snapcam { display: none; position: relative; width: 62px; height: 48px; padding: 0; border: 0; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-.snapcam svg { width: 100%; height: 100%; overflow: visible; display: block; }
-.snapcam svg * { transform-box: fill-box; transform-origin: center; }
-.snapcam .snapcam__body { transform-origin: 50% 100%; animation: camLook 7s ease-in-out infinite; }
-.snapcam__shadow { fill: var(--sb-violet); }
-.snapcam__case, .snapcam__hump { fill: var(--sb-acid); }
-.snapcam__btn { fill: var(--sb-violet); transition: transform .12s ease; }
-.snapcam__flash { fill: var(--sb-chalk); opacity: .9; }
-.snapcam__burst { fill: var(--sb-chalk); opacity: 0; }
-.snapcam__ring { fill: var(--sb-jet); }
-.snapcam__lens { fill: #17171a; stroke: rgba(244,244,241,.35); stroke-width: 1.2; }
-.snapcam__pupil { fill: var(--sb-violet); }
-.snapcam__glint { fill: var(--sb-chalk); }
-.snapcam__eye { transition: transform .35s cubic-bezier(.2,.8,.3,1); }
-.snapcam__shutter { fill: var(--sb-jet); transform: scale(0); }
-.snapcam__rec { fill: var(--sb-jet); animation: camRec 1.6s steps(1) infinite; }
-.snapcam__photo {
-  position: absolute; left: 18px; top: 22px; width: 22px; height: 26px; border-radius: 3px; pointer-events: none; opacity: 0;
-  background: linear-gradient(var(--sb-violet), var(--sb-violet)) 3px 3px / 16px 14px no-repeat, var(--sb-chalk);
-  box-shadow: 0 6px 14px rgba(0,0,0,.45);
+/* ---------- 3D header camera (phones) ---------- */
+.snapcam { display: none; position: relative; width: 72px; height: 72px; margin: 0 -8px 0 0; padding: 0; border: 0; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.snapcam canvas, .snapcam img { width: 100%; height: 100%; display: block; }
+/* violet rim glow + soft lime halo so the black camera reads on the black header */
+.snapcam canvas { filter: drop-shadow(0 0 1px rgba(212,255,58,.35)) drop-shadow(0 0 7px rgba(139,61,255,.75)); }
+.snapcam::before { content: ""; position: absolute; inset: 14%; border-radius: 50%; background: radial-gradient(circle, rgba(139,61,255,.28), transparent 68%); pointer-events: none; }
+.snapcam img { display: none; object-fit: contain; padding: 6px; animation: camFloat 5s ease-in-out infinite; }
+.snapcam.no-gl canvas { display: none; }
+.snapcam.no-gl img { display: block; }
+@keyframes camFloat { 0%, 100% { transform: rotate(-6deg) translateY(0); } 50% { transform: rotate(5deg) translateY(-3px); } }
+/* the flash burst: placed on the camera's flash window every frame by the script */
+.snapcam__glow {
+  position: absolute; left: 0; top: 0; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; pointer-events: none; opacity: 0;
+  background: radial-gradient(circle, #fff 0 18%, rgba(244,244,241,.75) 32%, rgba(212,255,58,.25) 55%, transparent 72%);
+  mix-blend-mode: screen;
 }
-/* look around: tilt and "turn" (squash sideways), like it's checking the room */
-@keyframes camLook {
-  0%, 100% { transform: rotate(0) scaleX(1); }
-  18% { transform: rotate(-9deg) scaleX(.9); }
-  34% { transform: rotate(-9deg) scaleX(.9); }
-  52% { transform: rotate(7deg) scaleX(.92); }
-  68% { transform: rotate(7deg) scaleX(.92); }
-  84% { transform: rotate(0) scaleX(1); }
-}
-@keyframes camRec { 50% { opacity: .15; } }
-/* the snap: button press, shutter closes and opens, flash bursts, camera kicks, a photo pops out */
-.snapcam.is-snap svg { animation: camKick .45s cubic-bezier(.2,1.5,.4,1); }
-.snapcam.is-snap .snapcam__btn { transform: translateY(2px); }
-.snapcam.is-snap .snapcam__shutter { animation: camShutter .32s ease; }
-.snapcam.is-snap .snapcam__burst { animation: camBurst .5s ease-out; }
-.snapcam.is-snap .snapcam__photo { animation: camPhoto 1.1s cubic-bezier(.2,.8,.3,1); }
-@keyframes camKick { 30% { transform: scale(.9) rotate(-4deg); } }
-@keyframes camShutter { 40%, 55% { transform: scale(1); } }
-@keyframes camBurst { 0% { opacity: 1; transform: scale(.4); } 100% { opacity: 0; transform: scale(3.2); } }
-@keyframes camPhoto {
-  0% { opacity: 0; transform: translateY(0) rotate(0) scale(.6); }
-  20% { opacity: 1; transform: translateY(20px) rotate(-8deg) scale(1); }
-  70% { opacity: 1; transform: translate(-14px, 40px) rotate(-16deg) scale(1); }
-  100% { opacity: 0; transform: translate(-22px, 58px) rotate(-22deg) scale(.9); }
-}
-/* a tap = a real-feeling flash over the whole page (only when the visitor taps, never on its own) */
+.snapcam.no-gl.is-snap img { animation: camFloat 5s ease-in-out infinite, camKick2d .4s cubic-bezier(.2,1.5,.4,1); }
+@keyframes camKick2d { 30% { scale: .88; } }/* a tap = a real-feeling flash over the whole page (only when the visitor taps, never on its own) */
 .snapflash { position: fixed; inset: 0; z-index: 300; background: var(--sb-chalk); pointer-events: none; animation: snapFlash .38s ease-out forwards; }
 @keyframes snapFlash { 0% { opacity: .55; } 100% { opacity: 0; } }
 @media (max-width: 860px) {
