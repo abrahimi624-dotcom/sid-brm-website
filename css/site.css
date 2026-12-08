@@ -52,11 +52,6 @@ p { margin: 0 0 1em; }
 }
 .nav__links a:not(.btn):hover { color: var(--sb-acid); opacity: 1; }
 .nav__cta { font-size: 20px; padding: 11px 20px 9px; }
-.nav__burger { display: none; background: none; border: 0; width: 44px; height: 44px; cursor: pointer; position: relative; }
-.nav__burger span { position: absolute; left: 10px; right: 10px; height: 3px; background: var(--sb-acid); border-radius: 2px; transition: transform .2s ease; }
-.nav__burger span:first-child { top: 16px; } .nav__burger span:last-child { top: 25px; }
-.nav__burger[aria-expanded="true"] span:first-child { transform: translateY(4.5px) rotate(45deg); }
-.nav__burger[aria-expanded="true"] span:last-child { transform: translateY(-4.5px) rotate(-45deg); }
 
 /* ---------- hero ---------- */
 .hero {
@@ -386,7 +381,7 @@ html.is-paged main > [data-page][hidden] + [data-page]:not([hidden]) { padding-t
 @media (max-width: 860px) {
   .tabbar {
     position: fixed; left: 0; right: 0; bottom: 0; z-index: 55; height: 66px;
-    display: grid; grid-template-columns: repeat(5, 1fr); align-items: center;
+    display: grid; grid-template-columns: repeat(6, 1fr); align-items: center;
     border-top: 1px solid rgba(244,244,241,.08);
   }
   /* same trick as the header: the blur also runs below the bar, behind the phone's own toolbar */
@@ -396,7 +391,7 @@ html.is-paged main > [data-page][hidden] + [data-page]:not([hidden]) { padding-t
   }
   .tabbar a {
     display: grid; justify-items: center; gap: 5px; padding: 8px 0; text-decoration: none; color: var(--sb-concrete);
-    font: 600 10px/1 var(--sb-font-mono); letter-spacing: .12em; text-transform: uppercase;
+    font: 600 9.5px/1 var(--sb-font-mono); letter-spacing: .06em; text-transform: uppercase; white-space: nowrap;
     -webkit-tap-highlight-color: transparent; transition: color .15s ease, transform .15s ease;
   }
   .tabbar a:active { transform: scale(.92); }
@@ -419,14 +414,7 @@ html.is-paged main > [data-page][hidden] + [data-page]:not([hidden]) { padding-t
   .cards { grid-template-columns: repeat(2, 1fr); }
 }
 @media (max-width: 860px) {
-  .nav__burger { display: block; }
-  .nav__links {
-    position: fixed; inset: 76px 0 auto; flex-direction: column; align-items: flex-start; gap: 22px;
-    padding: 28px clamp(16px, 5vw, 48px) 34px; background: var(--sb-jet); border-bottom: 2px solid var(--sb-violet);
-    transform: translateY(-120%); transition: transform .25s ease; visibility: hidden;
-  }
-  .nav__links.is-open { transform: none; visibility: visible; }
-  .nav__links a:not(.btn) { font-size: 16px; }
+  .nav__links { display: none; }   /* phones: the bottom tab bar replaces the top menu */
   .hero { grid-template-columns: 1fr; padding-top: 104px; min-height: auto; }
   .hero__stack { max-width: 520px; }
   .about, .book { grid-template-columns: 1fr; }

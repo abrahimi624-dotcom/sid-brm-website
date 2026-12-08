@@ -56,21 +56,14 @@
   lb.addEventListener('touchstart', e => { sx = e.touches[0].clientX; }, { passive: true });
   lb.addEventListener('touchend', e => { if (sx === null) return; const dx = e.changedTouches[0].clientX - sx; if (Math.abs(dx) > 50) step(dx < 0 ? 1 : -1); sx = null; });
 
-  /* ---- mobile menu ---- */
-  const burger = $('.nav__burger'), menu = $('#menu');
-  burger.addEventListener('click', () => {
-    const openNow = !menu.classList.contains('is-open');
-    menu.classList.toggle('is-open', openNow);
-    burger.setAttribute('aria-expanded', openNow);
-  });
-  $$('a', menu).forEach(a => a.addEventListener('click', () => { menu.classList.remove('is-open'); burger.setAttribute('aria-expanded', 'false'); }));
+  /* (phones use the bottom tab bar; there is no ☰ menu) */
 
   /* ---- pages: each part of the site is its own page. Every #link teleports to its page
      (Home, Work, Services, About, Book, FAQ, Links). The back button works, and a shared
      link like .../#links opens straight on that page. ---- */
   const SHOT = location.search.includes('shot');          // screenshot mode keeps the long page
   const main = $('main'), pageParts = $$('[data-page]');
-  const NAMES = { work: 'Work', services: 'Services', about: 'About', book: 'Book a shoot', faq: 'FAQ', links: 'Links' };
+  const NAMES = { work: 'Work', services: 'Services', about: 'About', book: 'Book a shoot', links: 'Links' };
   const baseTitle = document.title;
   const pageOf = id => {
     if (!id || id === 'top' || id === 'home') return 'home';
