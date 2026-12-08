@@ -36,8 +36,13 @@ p { margin: 0 0 1em; }
 .nav {
   position: fixed; inset: 0 0 auto; z-index: 50; height: 76px;
   display: flex; align-items: center; justify-content: space-between; padding: 0 clamp(16px, 4vw, 48px);
-  background: rgba(11,11,12,.72); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
   border-bottom: 1px solid rgba(244,244,241,.08);
+}
+/* Blur layer reaches far above the bar: phone browsers (iOS Safari, Telegram) draw the page
+   behind their own top toolbar, so the area above top:0 must be covered too. */
+.nav::before {
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0; top: -240px; z-index: -1; pointer-events: none;
+  background: rgba(11,11,12,.86); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
 }
 .nav__logo img { height: 40px; width: auto; }
 .nav__links { display: flex; align-items: center; gap: 30px; }
